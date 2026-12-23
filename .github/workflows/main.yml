@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
@@ -31,18 +30,31 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install dependencies
-        run: npm install
-        working-directory: ./aero-drone-controller
+      - name: Find project and build
+        id: build
+        shell: bash
+        run: |
+          if [ -f "package.json" ]; then
+            PROJECT_DIR="."
+          elif [ -f "aero-drone-controller/package.json" ]; then
+            PROJECT_DIR="aero-drone-controller"
+          else
+            echo "ERROR: package.json was not found."
+            echo "Repository files:"
+            ls -la
+            exit 1
+          fi
 
-      - name: Build application
-        run: npm run build -- --base=/${{ github.event.repository.name }}/
-        working-directory: ./aero-drone-controller
+          echo "Project directory: $PROJECT_DIR"
+          npm install --prefix "$PROJECT_DIR"
+          npm run build --prefix "$PROJECT_DIR" -- --base="/${{ github.event.repository.name }}/"
+
+          echo "dist=$PROJECT_DIR/dist" >> "$GITHUB_OUTPUT"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./aero-drone-controller/dist
+          path: ${{ steps.build.outputs.dist }}
 
   deploy:
     name: Deploy to GitHub Pages
