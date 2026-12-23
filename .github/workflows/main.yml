@@ -1,0 +1,62 @@
+
+project:
+  name: AERO
+  configuration: quad_x
+  status: development
+
+flight_controller:
+  board: ESP32-WROOM-32
+  imu: MPU6050
+  communication: websocket
+
+battery:
+  chemistry: LiPo
+  cells: 1
+  voltage_nominal: 3.7
+  capacity_mah: 600
+  discharge_rating: unknown
+
+motor_system:
+  motor_type: brushed_dc
+  motor_count: 4
+  motor_driver: DRV8833
+  driver_count: 2
+  motor_voltage: 3.7
+
+motor_layout:
+  type: quad_x
+  front_left: M1
+  front_right: M2
+  rear_right: M3
+  rear_left: M4
+
+flight_modes:
+  stabilization: mpu6050
+  control: pid
+  arming: manual
+  disarming: manual
+
+safety:
+  startup_armed: false
+  throttle_start: 0
+  signal_loss: motor_shutdown
+  low_battery_protection: required
+  emergency_stop: required
+  propellers_off_during_testing: true
+
+controller_app:
+  websocket_endpoint: "ws://192.168.4.1/ws"
+  update_rate_hz: 10
+  axes:
+    throttle: [0.0, 1.0]
+    yaw: [-1.0, 1.0]
+    pitch: [-1.0, 1.0]
+    roll: [-1.0, 1.0]
+
+flight_readiness:
+  pid_tuning: pending
+  motor_direction_test: pending
+  sensor_calibration: pending
+  failsafe_test: pending
+  battery_current_test: pending
+  flight_approval: false
