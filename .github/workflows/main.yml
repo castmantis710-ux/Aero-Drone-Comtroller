@@ -1,62 +1,59 @@
 
-project:
-  name: AERO
-  configuration: quad_x
-  status: development
+name: Deploy AERO Drone Controller
 
-flight_controller:
-  board: ESP32-WROOM-32
-  imu: MPU6050
-  communication: websocket
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
-battery:
-  chemistry: LiPo
-  cells: 1
-  voltage_nominal: 3.7
-  capacity_mah: 600
-  discharge_rating: unknown
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
-motor_system:
-  motor_type: brushed_dc
-  motor_count: 4
-  motor_driver: DRV8833
-  driver_count: 2
-  motor_voltage: 3.7
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
 
-motor_layout:
-  type: quad_x
-  front_left: M1
-  front_right: M2
-  rear_right: M3
-  rear_left: M4
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-flight_modes:
-  stabilization: mpu6050
-  control: pid
-  arming: manual
-  disarming: manual
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-safety:
-  startup_armed: false
-  throttle_start: 0
-  signal_loss: motor_shutdown
-  low_battery_protection: required
-  emergency_stop: required
-  propellers_off_during_testing: true
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-controller_app:
-  websocket_endpoint: "ws://192.168.4.1/ws"
-  update_rate_hz: 10
-  axes:
-    throttle: [0.0, 1.0]
-    yaw: [-1.0, 1.0]
-    pitch: [-1.0, 1.0]
-    roll: [-1.0, 1.0]
+      - name: Install dependencies
+        run: npm install
+        working-directory: aero-drone-controller
 
-flight_readiness:
-  pid_tuning: pending
-  motor_direction_test: pending
-  sensor_calibration: pending
-  failsafe_test: pending
-  battery_current_test: pending
-  flight_approval: false
+      - name: Build AERO Controller
+        run: npm run build -- --base="/${{ github.event.repository.name }}/"
+        working-directory: aero-drone-controller
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: aero-drone-controller/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Publish AERO Controller
+        id: deployment
+        uses: actions/deploy-pages@v4
